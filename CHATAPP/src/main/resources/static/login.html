@@ -1,169 +1,497 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Chat App</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f4;
-        }
-        .card {
-            width: 90%;
-            max-width: 400px;
-            padding: 30px;
-            background-color: white;
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-        }
-        h1 {
-            text-align: center;
-            margin-top: 0;
-            margin-bottom: 25px;
-            color: #333;
-        }
-        label {
-            display: block;
-            margin-bottom: 6px;
-            font-weight: bold;
-            color: #333;
-        }
-        input {
-            width: 100%;
-            padding: 12px;
-            margin-bottom: 15px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            font-size: 16px;
-        }
-        input:focus {
-            outline: none;
-            border-color: #2563eb;
-        }
-        .error {
-            min-height: 20px;
-            margin-top: -8px;
-            margin-bottom: 10px;
-            color: #dc2626;
-            font-size: 14px;
-        }
-        button {
-            width: 100%;
-            padding: 12px;
-            border: none;
-            border-radius: 6px;
-            background-color: #2563eb;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-        }
-        button:hover {
-            background-color: #1d4ed8;
-        }
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ChatApp — Sign in</title>
 
-    <!-- Supabase JS client -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+
+<!-- Supabase JS client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+  :root{
+    --ink:#0B0F14;
+    --ink-soft:#404b57;
+    --canvas:#EEF1EF;
+    --surface:#FFFFFF;
+    --border:#E3E7E4;
+    --accent:#5B5FEF;
+    --accent-2:#8B5CF6;
+    --signal:#22C7A9;
+    --danger:#EF4444;
+    --muted:#6B7280;
+    --radius-lg:22px;
+    --radius-md:14px;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    height:100%;
+    margin:0;
+  }
+
+  body{
+    font-family:'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background:var(--canvas);
+    color:var(--ink);
+    min-height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    padding-top:max(24px, env(safe-area-inset-top));
+    padding-bottom:max(24px, env(safe-area-inset-bottom));
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  /* ambient backdrop */
+  body::before,
+  body::after{
+    content:"";
+    position:fixed;
+    width:520px;
+    height:520px;
+    border-radius:50%;
+    filter:blur(90px);
+    opacity:0.35;
+    z-index:0;
+    pointer-events:none;
+  }
+  body::before{
+    background:radial-gradient(circle, var(--accent), transparent 70%);
+    top:-180px;
+    right:-160px;
+  }
+  body::after{
+    background:radial-gradient(circle, var(--signal), transparent 70%);
+    bottom:-200px;
+    left:-180px;
+  }
+
+  .card{
+    position:relative;
+    z-index:1;
+    width:100%;
+    max-width:400px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius-lg);
+    padding:36px 30px 30px;
+    box-shadow:0 30px 60px -20px rgba(11,15,20,0.18), 0 4px 12px rgba(11,15,20,0.04);
+    animation:rise 0.5s cubic-bezier(.2,.8,.2,1);
+  }
+
+  @keyframes rise{
+    from{ opacity:0; transform:translateY(14px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  /* brand mark: two overlapping rounded bubbles */
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:6px;
+  }
+
+  .logomark{
+    position:relative;
+    width:34px;
+    height:34px;
+    flex-shrink:0;
+  }
+  .logomark span{
+    position:absolute;
+    border-radius:10px;
+  }
+  .logomark span:first-child{
+    width:22px; height:22px;
+    top:0; left:0;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-bottom-left-radius:4px;
+  }
+  .logomark span:last-child{
+    width:16px; height:16px;
+    bottom:0; right:0;
+    background:var(--signal);
+    border-top-right-radius:4px;
+  }
+
+  .brand-name{
+    font-family:'Sora', sans-serif;
+    font-weight:700;
+    font-size:20px;
+    letter-spacing:-0.01em;
+  }
+
+  h1{
+    font-family:'Sora', sans-serif;
+    font-size:22px;
+    font-weight:700;
+    margin:20px 0 4px;
+    letter-spacing:-0.01em;
+  }
+
+  .subtitle{
+    color:var(--muted);
+    font-size:14.5px;
+    line-height:1.5;
+    margin:0 0 26px;
+  }
+
+  label{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    margin-bottom:8px;
+  }
+
+  .field{
+    margin-bottom:18px;
+  }
+
+  input[type="text"]{
+    width:100%;
+    padding:13px 14px;
+    font-size:16px;
+    font-family:inherit;
+    border:1.5px solid var(--border);
+    border-radius:var(--radius-md);
+    background:#FBFBFA;
+    color:var(--ink);
+    outline:none;
+    transition:border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+
+  input[type="text"]::placeholder{ color:#A6ACB3; }
+
+  input[type="text"]:focus{
+    border-color:var(--accent);
+    background:#fff;
+    box-shadow:0 0 0 4px rgba(91,95,239,0.12);
+  }
+
+  input[type="text"].invalid{
+    border-color:var(--danger);
+  }
+  input[type="text"].invalid:focus{
+    box-shadow:0 0 0 4px rgba(239,68,68,0.12);
+  }
+
+  .color-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+
+  .swatches{
+    display:flex;
+    gap:8px;
+    flex:1;
+  }
+
+  .swatch{
+    width:30px;
+    height:30px;
+    border-radius:50%;
+    border:2px solid transparent;
+    cursor:pointer;
+    padding:0;
+    transition:transform 0.12s ease, border-color 0.12s ease;
+  }
+  .swatch:hover{ transform:scale(1.08); }
+  .swatch.selected{ border-color:var(--ink); }
+
+  .color-picker-btn{
+    position:relative;
+    width:30px;
+    height:30px;
+    border-radius:50%;
+    border:1.5px dashed var(--border);
+    background:conic-gradient(from 0deg, #f43f5e, #f59e0b, #22c55e, #06b6d4, #6366f1, #d946ef, #f43f5e);
+    cursor:pointer;
+    flex-shrink:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .color-picker-btn input[type="color"]{
+    position:absolute;
+    inset:0;
+    opacity:0;
+    cursor:pointer;
+    width:100%;
+    height:100%;
+  }
+
+  .avatar-preview{
+    width:44px;
+    height:44px;
+    border-radius:50%;
+    flex-shrink:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Sora', sans-serif;
+    font-weight:700;
+    font-size:16px;
+    color:#fff;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow:0 4px 10px -2px rgba(91,95,239,0.4);
+    transition:background 0.2s ease;
+    user-select:none;
+  }
+
+  .error{
+    min-height:18px;
+    margin:-8px 0 14px;
+    color:var(--danger);
+    font-size:13px;
+    font-weight:500;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  button#joinButton{
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:999px;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#fff;
+    font-family:'Sora', sans-serif;
+    font-size:15.5px;
+    font-weight:700;
+    letter-spacing:0.01em;
+    cursor:pointer;
+    box-shadow:0 10px 24px -8px rgba(91,95,239,0.55);
+    transition:transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+  }
+
+  button#joinButton:hover:not(:disabled){
+    transform:translateY(-1px);
+    box-shadow:0 14px 28px -8px rgba(91,95,239,0.6);
+  }
+
+  button#joinButton:active:not(:disabled){
+    transform:translateY(0);
+  }
+
+  button#joinButton:disabled{
+    opacity:0.65;
+    cursor:not-allowed;
+    box-shadow:none;
+  }
+
+  .spinner{
+    display:inline-block;
+    width:14px;
+    height:14px;
+    border:2px solid rgba(255,255,255,0.4);
+    border-top-color:#fff;
+    border-radius:50%;
+    animation:spin 0.7s linear infinite;
+    vertical-align:-2px;
+    margin-right:8px;
+  }
+
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .foot-note{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.03em;
+    color:#9CA3AF;
+    margin-top:20px;
+  }
+
+  @media (max-width:420px){
+    .card{ padding:28px 22px 24px; border-radius:18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+  }
+</style>
 </head>
 <body>
-    <div class="card">
-        <h1>Chat App</h1>
-        <label for="username">Username</label>
-        <input
-            type="text"
-            id="username"
-            placeholder="Enter your username"
-            maxlength="20"
-        >
-        <div id="error" class="error"></div>
-        <label for="color">Display Color (optional)</label>
-        <input
-            type="text"
-            id="color"
-            placeholder="#e63946"
-        >
-        <button id="joinButton">Join Chat</button>
+  <div class="card">
+    <div class="brand">
+      <div class="logomark"><span></span><span></span></div>
+      <div class="brand-name">ChatApp</div>
     </div>
 
-    <script>
-        // ---- Supabase config ----
-        // Get these from Supabase dashboard: Settings > API
-         const SUPABASE_URL = "https://kshsvmaklwzxnbkpkmmt.supabase.co";
-          const SUPABASE_ANON_KEY = "sb_publishable_rEp_QZbrgyKNMtDqviH2nA_KsMRBW6Z";
+    <h1>Join the conversation</h1>
+    <p class="subtitle">Pick a name and a color — your identity for this session.</p>
 
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    <div class="field">
+      <label for="username">Username</label>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="avatar-preview" id="avatarPreview">?</div>
+        <input
+          type="text"
+          id="username"
+          placeholder="e.g. Alex"
+          maxlength="20"
+          autocomplete="off"
+          style="flex:1;"
+        >
+      </div>
+    </div>
 
-        const usernameInput = document.getElementById('username');
-        const colorInput = document.getElementById('color');
-        const errorMessage = document.getElementById('error');
-        const joinButton = document.getElementById('joinButton');
+    <div id="error" class="error" aria-live="polite"></div>
 
-        // If a Supabase session already exists AND it already has a username
-        // attached, skip login and go straight to chat.
-        (async function checkExistingSession() {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (session && session.user?.user_metadata?.username) {
-                window.location.href = 'index.html';
-            }
-        })();
+    <div class="field">
+      <label for="color">Display color</label>
+      <div class="color-row">
+        <div class="swatches" id="swatches"></div>
+        <div class="color-picker-btn" title="Custom color">
+          <input type="color" id="colorPicker" value="#5B5FEF">
+        </div>
+      </div>
+    </div>
 
-        joinButton.addEventListener('click', async function () {
-            const username = usernameInput.value.trim();
-            const color = colorInput.value.trim();
+    <button id="joinButton">Join Chat</button>
 
-            errorMessage.textContent = '';
+    <p class="foot-note">REAL&#8209;TIME &middot; WEBSOCKET &middot; NO PASSWORD NEEDED</p>
+  </div>
 
-            if (username === '') {
-                errorMessage.textContent = 'Username cannot be empty.';
-                return;
-            }
-            if (username.length > 20) {
-                errorMessage.textContent = 'Username cannot be more than 20 characters.';
-                return;
-            }
+<script>
+  // ---- Supabase config ----
+  const SUPABASE_URL = "https://kshsvmaklwzxnbkpkmmt.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_rEp_QZbrgyKNMtDqviH2nA_KsMRBW6Z";
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-            joinButton.disabled = true;
-            joinButton.textContent = 'Joining...';
+  const usernameInput = document.getElementById('username');
+  const colorPicker = document.getElementById('colorPicker');
+  const errorMessage = document.getElementById('error');
+  const joinButton = document.getElementById('joinButton');
+  const avatarPreview = document.getElementById('avatarPreview');
+  const swatchesEl = document.getElementById('swatches');
 
-            try {
-                // Reuse an existing anonymous session if one is already open,
-                // otherwise create a new one. This is a REAL Supabase-issued
-                // session (JWT), not a string we made up ourselves.
-                let { data: { session } } = await supabaseClient.auth.getSession();
+  const PRESET_COLORS = ["#5B5FEF", "#22C7A9", "#F59E0B", "#EF4444", "#EC4899"];
+  let selectedColor = PRESET_COLORS[0];
 
-                if (!session) {
-                    const { data, error } = await supabaseClient.auth.signInAnonymously();
-                    if (error) throw error;
-                    session = data.session;
-                }
+  function buildSwatches(){
+    swatchesEl.innerHTML = "";
+    PRESET_COLORS.forEach(function(hex, i){
+      const b = document.createElement('button');
+      b.type = "button";
+      b.className = "swatch" + (i === 0 ? " selected" : "");
+      b.style.background = hex;
+      b.setAttribute('aria-label', 'Color ' + hex);
+      b.addEventListener('click', function(){
+        selectedColor = hex;
+        colorPicker.value = hex;
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
+        b.classList.add('selected');
+        updateAvatarPreview();
+      });
+      swatchesEl.appendChild(b);
+    });
+  }
+  buildSwatches();
 
-                // Attach the chosen username/color to this Supabase user.
-                // Supabase stores this as user_metadata on the auth.users row.
-                const { error: updateError } = await supabaseClient.auth.updateUser({
-                    data: { username, color }
-                });
-                if (updateError) throw updateError;
+  colorPicker.addEventListener('input', function(){
+    selectedColor = colorPicker.value;
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
+    updateAvatarPreview();
+  });
 
-                window.location.href = 'index.html';
-            } catch (err) {
-                errorMessage.textContent = 'Could not join: ' + err.message;
-                joinButton.disabled = false;
-                joinButton.textContent = 'Join Chat';
-            }
-        });
-    </script>
+  function updateAvatarPreview(){
+    const name = usernameInput.value.trim();
+    avatarPreview.textContent = name ? name.charAt(0).toUpperCase() : "?";
+    avatarPreview.style.background = selectedColor;
+    avatarPreview.style.boxShadow = "0 4px 10px -2px " + hexToRgba(selectedColor, 0.45);
+  }
+
+  function hexToRgba(hex, alpha){
+    const h = hex.replace('#','');
+    const r = parseInt(h.substring(0,2),16);
+    const g = parseInt(h.substring(2,4),16);
+    const b = parseInt(h.substring(4,6),16);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+
+  usernameInput.addEventListener('input', function(){
+    usernameInput.classList.remove('invalid');
+    errorMessage.textContent = '';
+    updateAvatarPreview();
+  });
+
+  updateAvatarPreview();
+
+  // If a Supabase session already exists AND it already has a username
+  // attached, skip login and go straight to chat.
+  (async function checkExistingSession() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session && session.user?.user_metadata?.username) {
+          window.location.href = 'index.html';
+      }
+  })();
+
+  async function submitJoin(){
+      const username = usernameInput.value.trim();
+      const color = selectedColor;
+
+      errorMessage.textContent = '';
+      usernameInput.classList.remove('invalid');
+
+      if (username === '') {
+          errorMessage.textContent = '⚠ Username cannot be empty.';
+          usernameInput.classList.add('invalid');
+          usernameInput.focus();
+          return;
+      }
+      if (username.length > 20) {
+          errorMessage.textContent = '⚠ Username cannot be more than 20 characters.';
+          usernameInput.classList.add('invalid');
+          return;
+      }
+
+      joinButton.disabled = true;
+      joinButton.innerHTML = '<span class="spinner"></span>Joining…';
+
+      try {
+          let { data: { session } } = await supabaseClient.auth.getSession();
+
+          if (!session) {
+              const { data, error } = await supabaseClient.auth.signInAnonymously();
+              if (error) throw error;
+              session = data.session;
+          }
+
+          const { error: updateError } = await supabaseClient.auth.updateUser({
+              data: { username, color }
+          });
+          if (updateError) throw updateError;
+
+          window.location.href = 'index.html';
+      } catch (err) {
+          errorMessage.textContent = '⚠ Could not join: ' + err.message;
+          joinButton.disabled = false;
+          joinButton.textContent = 'Join Chat';
+      }
+  }
+
+  joinButton.addEventListener('click', submitJoin);
+  usernameInput.addEventListener('keydown', function(e){
+      if (e.key === 'Enter') {
+          e.preventDefault();
+          submitJoin();
+      }
+  });
+</script>
 </body>
 </html>
