@@ -2,8 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>ChatApp</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 
 <!-- SockJS and STOMP loaded via CDN -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
@@ -13,232 +17,433 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-  :root {
-    --bg: #f4f2ec;
-    --header-bg: #0e0e17;
-    --header-text: #f4f2ec;
-    --accent: #6d62e8;
-    --bubble-bg: #ffffff;
-    --bubble-own: #6d62e8;
-    --bubble-own-text: #ffffff;
-    --connected: #2e9e4c;
-    --disconnected: #d5473b;
-    --border: #e2e0d8;
+  :root{
+    --ink:#0B0F14;
+    --ink-soft:#404b57;
+    --canvas:#EEF1EF;
+    --surface:#FFFFFF;
+    --border:#E3E7E4;
+    --accent:#5B5FEF;
+    --accent-2:#8B5CF6;
+    --signal:#22C7A9;
+    --danger:#EF4444;
+    --muted:#6B7280;
+    --bubble-other:#FFFFFF;
+    --bubble-own-1:#5B5FEF;
+    --bubble-own-2:#7C6FF0;
   }
 
-  * { box-sizing: border-box; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg);
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
+  html,body{
+    height:100%;
+    margin:0;
+    overscroll-behavior:none;
   }
 
-  header {
-    background: var(--header-bg);
-    color: var(--header-text);
-    padding: 14px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-shrink: 0;
+  body{
+    font-family:'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background:#DDE3DE;
+    color:var(--ink);
   }
 
-  header .app-name {
-    font-weight: 700;
-    font-size: 18px;
-    letter-spacing: 0.3px;
+  .app-shell{
+    height:100dvh;
+    max-width:640px;
+    margin:0 auto;
+    background:var(--canvas);
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 0 60px rgba(0,0,0,0.08);
+    position:relative;
   }
 
-  header .user-info {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 14px;
+  @media (min-width:641px){
+    body{ display:flex; align-items:stretch; }
+    .app-shell{ border-left:1px solid var(--border); border-right:1px solid var(--border); }
   }
 
-  #username-display {
-    color: var(--accent);
-    font-weight: 600;
+  /* ---------- Header ---------- */
+  header{
+    background:var(--ink);
+    color:#fff;
+    padding:14px 18px;
+    padding-top:max(14px, env(safe-area-inset-top));
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-shrink:0;
+    z-index:5;
   }
 
-  .status-indicator {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.08);
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    min-width:0;
   }
 
-  .status-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--disconnected);
-    transition: background 0.2s ease;
+  .logomark{
+    position:relative;
+    width:26px;
+    height:26px;
+    flex-shrink:0;
+  }
+  .logomark span{ position:absolute; border-radius:8px; }
+  .logomark span:first-child{
+    width:17px; height:17px; top:0; left:0;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-bottom-left-radius:3px;
+  }
+  .logomark span:last-child{
+    width:12px; height:12px; bottom:0; right:0;
+    background:var(--signal);
+    border-top-right-radius:3px;
   }
 
-  .status-dot.connected {
-    background: var(--connected);
+  .brand-text{ min-width:0; }
+
+  .app-name{
+    font-family:'Sora', sans-serif;
+    font-weight:700;
+    font-size:16px;
+    letter-spacing:-0.01em;
+    line-height:1.2;
   }
 
-  #logout-button {
-    background: transparent;
-    border: 1px solid rgba(255,255,255,0.3);
-    color: var(--header-text);
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    cursor: pointer;
+  .status-line{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:11.5px;
+    color:rgba(255,255,255,0.6);
+    font-family:'IBM Plex Mono', monospace;
   }
 
-  #logout-button:hover {
-    background: rgba(255,255,255,0.08);
+  .status-dot{
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:var(--danger);
+    flex-shrink:0;
+  }
+  .status-dot.connected{
+    background:var(--signal);
+    box-shadow:0 0 0 0 rgba(34,199,169,0.6);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%{ box-shadow:0 0 0 0 rgba(34,199,169,0.5); }
+    70%{ box-shadow:0 0 0 6px rgba(34,199,169,0); }
+    100%{ box-shadow:0 0 0 0 rgba(34,199,169,0); }
   }
 
-  #messages {
-    flex: 1;
-    overflow-y: auto;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+  .header-right{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-shrink:0;
   }
 
-  .message {
-    max-width: 70%;
-    background: var(--bubble-bg);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 8px 12px;
-    align-self: flex-start;
+  .me-avatar{
+    width:32px;
+    height:32px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Sora', sans-serif;
+    font-weight:700;
+    font-size:13px;
+    color:#fff;
+    flex-shrink:0;
   }
 
-  .message.own {
-    align-self: flex-end;
-    background: var(--bubble-own);
-    color: var(--bubble-own-text);
-    border: none;
+  #logout-button{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.22);
+    color:rgba(255,255,255,0.85);
+    padding:6px 12px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    font-family:'Inter', sans-serif;
+    transition:background 0.15s ease;
+  }
+  #logout-button:hover{ background:rgba(255,255,255,0.1); }
+
+  /* ---------- Messages ---------- */
+  #messages{
+    flex:1;
+    overflow-y:auto;
+    padding:16px 14px 10px;
+    display:flex;
+    flex-direction:column;
+    -webkit-overflow-scrolling:touch;
+  }
+  #messages::-webkit-scrollbar{ width:6px; }
+  #messages::-webkit-scrollbar-thumb{ background:rgba(11,15,20,0.12); border-radius:10px; }
+
+  .empty-state{
+    margin:auto;
+    text-align:center;
+    color:var(--muted);
+    padding:40px 20px;
+  }
+  .empty-state .logomark{
+    width:46px; height:46px;
+    margin:0 auto 14px;
+    opacity:0.5;
+  }
+  .empty-state .logomark span:first-child{ width:30px; height:30px; }
+  .empty-state .logomark span:last-child{ width:22px; height:22px; }
+  .empty-state p{ font-size:14px; margin:0; }
+
+  .day-divider{
+    text-align:center;
+    margin:14px 0;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.04em;
+    color:var(--muted);
+    text-transform:uppercase;
+  }
+  .day-divider span{
+    background:rgba(11,15,20,0.06);
+    padding:4px 12px;
+    border-radius:999px;
   }
 
-  .message .meta {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 12px;
-    opacity: 0.7;
-    margin-bottom: 3px;
+  .row{
+    display:flex;
+    align-items:flex-end;
+    gap:8px;
+    margin-top:2px;
+    max-width:100%;
+    animation:appear 0.22s ease;
+  }
+  @keyframes appear{
+    from{ opacity:0; transform:translateY(6px); }
+    to{ opacity:1; transform:translateY(0); }
   }
 
-  .message .sender {
-    font-weight: 600;
+  .row.own{ flex-direction:row-reverse; }
+
+  .row.grouped{ margin-top:2px; }
+  .row.spaced{ margin-top:10px; }
+
+  .avatar-slot{
+    width:26px;
+    height:26px;
+    flex-shrink:0;
+  }
+  .avatar{
+    width:26px;
+    height:26px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Sora', sans-serif;
+    font-weight:700;
+    font-size:11px;
+    color:#fff;
   }
 
-  .message .text {
-    font-size: 14.5px;
-    line-height: 1.4;
-    word-wrap: break-word;
-    white-space: pre-wrap;
+  .bubble-col{
+    display:flex;
+    flex-direction:column;
+    max-width:76%;
+  }
+  .row.own .bubble-col{ align-items:flex-end; }
+
+  .sender-name{
+    font-size:11.5px;
+    font-weight:700;
+    margin:0 0 3px 3px;
+    color:var(--ink-soft);
   }
 
-  form#send-form {
-    display: flex;
-    gap: 10px;
-    padding: 14px 20px;
-    background: var(--bubble-bg);
-    border-top: 1px solid var(--border);
-    flex-shrink: 0;
+  .bubble{
+    background:var(--bubble-other);
+    border:1px solid var(--border);
+    padding:9px 13px;
+    border-radius:16px;
+    border-bottom-left-radius:5px;
+    font-size:14.5px;
+    line-height:1.42;
+    word-wrap:break-word;
+    white-space:pre-wrap;
+    box-shadow:0 1px 1px rgba(11,15,20,0.03);
   }
 
-  #message-input {
-    flex: 1;
-    padding: 10px 14px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    font-size: 14.5px;
-    outline: none;
+  .row.own .bubble{
+    background:linear-gradient(135deg, var(--bubble-own-1), var(--bubble-own-2));
+    color:#fff;
+    border:none;
+    border-radius:16px;
+    border-bottom-right-radius:5px;
   }
 
-  #message-input:focus {
-    border-color: var(--accent);
+  .row.grouped .bubble{ border-bottom-left-radius:16px; border-top-left-radius:6px; }
+  .row.own.grouped .bubble{ border-bottom-right-radius:16px; border-top-right-radius:6px; }
+
+  .msg-time{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    color:var(--muted);
+    margin:3px 4px 0;
+  }
+  .row.own .msg-time{ text-align:right; }
+
+  /* ---------- Composer ---------- */
+  .composer{
+    flex-shrink:0;
+    padding:10px 12px;
+    padding-bottom:max(10px, env(safe-area-inset-bottom));
+    background:var(--canvas);
+    border-top:1px solid var(--border);
   }
 
-  #send-button {
-    background: var(--accent);
-    color: white;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 10px;
-    font-size: 14.5px;
-    font-weight: 600;
-    cursor: pointer;
+  form#send-form{
+    display:flex;
+    align-items:flex-end;
+    gap:8px;
   }
 
-  #send-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+  .input-pill{
+    flex:1;
+    display:flex;
+    align-items:flex-end;
+    background:var(--surface);
+    border:1.5px solid var(--border);
+    border-radius:22px;
+    padding:6px 6px 6px 16px;
+    transition:border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .input-pill:focus-within{
+    border-color:var(--accent);
+    box-shadow:0 0 0 4px rgba(91,95,239,0.1);
   }
 
-  #send-button:hover:not(:disabled) {
-    opacity: 0.9;
+  #message-input{
+    flex:1;
+    border:none;
+    outline:none;
+    resize:none;
+    background:transparent;
+    font-family:inherit;
+    font-size:16px;
+    line-height:1.4;
+    max-height:100px;
+    padding:7px 0;
+    color:var(--ink);
+  }
+  #message-input::placeholder{ color:#A6ACB3; }
+
+  #send-button{
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    border:none;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    flex-shrink:0;
+    transition:transform 0.12s ease, opacity 0.12s ease;
+  }
+  #send-button:hover:not(:disabled){ transform:scale(1.06); }
+  #send-button:active:not(:disabled){ transform:scale(0.96); }
+  #send-button:disabled{
+    background:#C7CBD1;
+    cursor:not-allowed;
+  }
+  #send-button svg{ width:16px; height:16px; transform:translateX(1px); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
   }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="app-name">ChatApp</div>
-  <div class="user-info">
-    <span>Logged in as <span id="username-display"></span></span>
-    <div class="status-indicator">
-      <span class="status-dot" id="status-dot"></span>
-      <span id="status-text">Disconnected</span>
+<div class="app-shell">
+  <header>
+    <div class="brand">
+      <div class="logomark"><span></span><span></span></div>
+      <div class="brand-text">
+        <div class="app-name">ChatApp</div>
+        <div class="status-line">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">Connecting…</span>
+        </div>
+      </div>
     </div>
-    <button id="logout-button">Log out</button>
+    <div class="header-right">
+      <div class="me-avatar" id="me-avatar">?</div>
+      <button id="logout-button">Log out</button>
+    </div>
+  </header>
+
+  <div id="messages" role="log" aria-live="polite">
+    <div class="empty-state" id="empty-state">
+      <div class="logomark"><span></span><span></span></div>
+      <p>No messages yet — say hello 👋</p>
+    </div>
   </div>
-</header>
 
-<div id="messages"></div>
-
-<form id="send-form">
-  <input type="text" id="message-input" placeholder="Type a message..." autocomplete="off" />
-  <button type="submit" id="send-button" disabled>Send</button>
-</form>
+  <div class="composer">
+    <form id="send-form">
+      <div class="input-pill">
+        <textarea id="message-input" placeholder="Type a message…" rows="1" autocomplete="off"></textarea>
+      </div>
+      <button type="submit" id="send-button" disabled aria-label="Send message">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 11.5L21 3l-8.5 18-2.5-7.5L3 11.5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      </button>
+    </form>
+  </div>
+</div>
 
 <script>
   // ---- Configuration ----
-  // Change this to point at your deployed Railway backend.
   const SERVER_URL = "https://java-chat-app-production.up.railway.app";
 
   // ---- Supabase config ----
-  // Get these from Supabase dashboard: Settings > API
   const SUPABASE_URL = "https://kshsvmaklwzxnbkpkmmt.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_rEp_QZbrgyKNMtDqviH2nA_KsMRBW6Z";
-
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  // username is filled in by initAuth() once the Supabase session is confirmed
   let username = null;
+  let userColor = null;
 
-  // ---- DOM references ----
   const messagesEl = document.getElementById("messages");
+  const emptyState = document.getElementById("empty-state");
   const form = document.getElementById("send-form");
   const input = document.getElementById("message-input");
   const sendButton = document.getElementById("send-button");
   const statusDot = document.getElementById("status-dot");
   const statusText = document.getElementById("status-text");
   const logoutButton = document.getElementById("logout-button");
+  const meAvatar = document.getElementById("me-avatar");
 
   let stompClient = null;
+  let lastSender = null;
+  let lastMsgTime = 0;
+  let lastDayKey = null;
+
+  // ---- Avatar coloring ----
+  const PALETTE = ["#5B5FEF", "#22C7A9", "#F59E0B", "#EF4444", "#EC4899", "#8B5CF6", "#0EA5E9"];
+  function colorForName(name){
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    return PALETTE[Math.abs(hash) % PALETTE.length];
+  }
 
   // ---- Auth check ----
-  // Returns true if a valid Supabase session with a username exists.
-  // Redirects to login.html otherwise.
   async function initAuth() {
     const { data: { session } } = await supabaseClient.auth.getSession();
 
@@ -248,7 +453,9 @@
     }
 
     username = session.user.user_metadata.username;
-    document.getElementById("username-display").textContent = username;
+    userColor = session.user.user_metadata.color || colorForName(username);
+    meAvatar.textContent = username.charAt(0).toUpperCase();
+    meAvatar.style.background = userColor;
     return true;
   }
 
@@ -264,7 +471,7 @@
     if (isConnected) {
       statusDot.classList.add("connected");
       statusText.textContent = "Connected";
-      sendButton.disabled = false;
+      sendButton.disabled = input.value.trim() === "";
     } else {
       statusDot.classList.remove("connected");
       statusText.textContent = "Disconnected";
@@ -278,34 +485,86 @@
 
   function formatTime(timestamp) {
     const date = timestamp ? new Date(timestamp) : new Date();
-    return date.toLocaleTimeString();
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function dayKey(timestamp){
+    const d = timestamp ? new Date(timestamp) : new Date();
+    return d.toDateString();
+  }
+
+  function dayLabel(timestamp){
+    const d = timestamp ? new Date(timestamp) : new Date();
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+    if (d.toDateString() === today.toDateString()) return "Today";
+    if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
+    return d.toLocaleDateString([], { month: "short", day: "numeric" });
+  }
+
+  function maybeInsertDayDivider(msg){
+    const key = dayKey(msg.timestamp);
+    if (key !== lastDayKey) {
+      lastDayKey = key;
+      const div = document.createElement("div");
+      div.className = "day-divider";
+      div.innerHTML = "<span>" + dayLabel(msg.timestamp) + "</span>";
+      messagesEl.appendChild(div);
+      lastSender = null; // force a fresh group after a divider
+    }
   }
 
   function renderMessage(msg) {
-    const wrapper = document.createElement("div");
-    wrapper.className = "message" + (msg.sender === username ? " own" : "");
+    if (emptyState.parentNode) emptyState.remove();
 
-    const meta = document.createElement("div");
-    meta.className = "meta";
+    maybeInsertDayDivider(msg);
 
-    const senderEl = document.createElement("span");
-    senderEl.className = "sender";
-    senderEl.textContent = msg.sender;
+    const isOwn = msg.sender === username;
+    const msgTime = msg.timestamp ? new Date(msg.timestamp).getTime() : Date.now();
+    const grouped = msg.sender === lastSender && (msgTime - lastMsgTime) < 60000;
 
-    const timeEl = document.createElement("span");
-    timeEl.className = "time";
-    timeEl.textContent = formatTime(msg.timestamp);
+    const row = document.createElement("div");
+    row.className = "row" + (isOwn ? " own" : "") + (grouped ? " grouped" : " spaced");
 
-    meta.appendChild(senderEl);
-    meta.appendChild(timeEl);
+    if (!isOwn) {
+      const slot = document.createElement("div");
+      slot.className = "avatar-slot";
+      if (!grouped) {
+        const av = document.createElement("div");
+        av.className = "avatar";
+        av.style.background = colorForName(msg.sender);
+        av.textContent = msg.sender.charAt(0).toUpperCase();
+        slot.appendChild(av);
+      }
+      row.appendChild(slot);
+    }
 
-    const textEl = document.createElement("div");
-    textEl.className = "text";
-    textEl.textContent = msg.content;
+    const col = document.createElement("div");
+    col.className = "bubble-col";
 
-    wrapper.appendChild(meta);
-    wrapper.appendChild(textEl);
-    messagesEl.appendChild(wrapper);
+    if (!isOwn && !grouped) {
+      const name = document.createElement("div");
+      name.className = "sender-name";
+      name.textContent = msg.sender;
+      col.appendChild(name);
+    }
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = msg.content;
+    col.appendChild(bubble);
+
+    const time = document.createElement("div");
+    time.className = "msg-time";
+    time.textContent = formatTime(msg.timestamp);
+    col.appendChild(time);
+
+    row.appendChild(col);
+    messagesEl.appendChild(row);
+
+    lastSender = msg.sender;
+    lastMsgTime = msgTime;
   }
 
   function loadHistory() {
@@ -323,9 +582,9 @@
   function connect() {
     const socket = new SockJS(SERVER_URL + "/chat");
     stompClient = Stomp.over(socket);
-
-    // Quiet down the default STOMP console logging
     stompClient.debug = null;
+
+    statusText.textContent = "Connecting…";
 
     stompClient.connect(
       {},
@@ -341,7 +600,6 @@
       },
       function onError() {
         setConnected(false);
-        // Retry connection after a short delay
         setTimeout(connect, 3000);
       }
     );
@@ -369,11 +627,11 @@
     e.preventDefault();
     sendMessage(input.value);
     input.value = "";
+    input.style.height = "auto";
+    sendButton.disabled = true;
     input.focus();
   });
 
-  // Enter key sends the message (form submit already handles this,
-  // but keep an explicit listener in case of any edge cases)
   input.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -381,9 +639,13 @@
     }
   });
 
+  input.addEventListener("input", function () {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 100) + "px";
+    sendButton.disabled = input.value.trim() === "" || !(stompClient && stompClient.connected);
+  });
+
   // ---- Init ----
-  // Auth must resolve before we open the chat socket, since sendMessage
-  // and renderMessage both depend on `username` being set.
   (async function start() {
     setConnected(false);
     const ok = await initAuth();
