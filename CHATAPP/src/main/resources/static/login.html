@@ -148,7 +148,34 @@
     color:var(--muted);
     font-size:14.5px;
     line-height:1.5;
-    margin:0 0 26px;
+    margin:0 0 22px;
+  }
+
+  /* ---- Tabs ---- */
+  .tabs{
+    display:flex;
+    gap:4px;
+    background:var(--canvas);
+    border:1px solid var(--border);
+    border-radius:999px;
+    padding:4px;
+    margin-bottom:24px;
+  }
+  .tab{
+    flex:1;
+    text-align:center;
+    padding:9px 0;
+    border-radius:999px;
+    font-size:13.5px;
+    font-weight:700;
+    color:var(--ink-soft);
+    cursor:pointer;
+    transition:background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .tab.active{
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#fff;
+    box-shadow:0 6px 14px -6px rgba(91,95,239,0.55);
   }
 
   label{
@@ -165,7 +192,7 @@
     margin-bottom:18px;
   }
 
-  input[type="text"]{
+  input[type="text"], input[type="email"], input[type="password"]{
     width:100%;
     padding:13px 14px;
     font-size:16px;
@@ -178,18 +205,18 @@
     transition:border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
   }
 
-  input[type="text"]::placeholder{ color:#A6ACB3; }
+  input::placeholder{ color:#A6ACB3; }
 
-  input[type="text"]:focus{
+  input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus{
     border-color:var(--accent);
     background:#fff;
     box-shadow:0 0 0 4px rgba(91,95,239,0.12);
   }
 
-  input[type="text"].invalid{
+  input.invalid{
     border-color:var(--danger);
   }
-  input[type="text"].invalid:focus{
+  input.invalid:focus{
     box-shadow:0 0 0 4px rgba(239,68,68,0.12);
   }
 
@@ -270,7 +297,18 @@
     gap:6px;
   }
 
-  button#joinButton{
+  .info{
+    min-height:18px;
+    margin:-8px 0 14px;
+    color:var(--signal);
+    font-size:13px;
+    font-weight:500;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  button#submitButton{
     width:100%;
     padding:14px;
     border:none;
@@ -288,16 +326,16 @@
     transition:transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
   }
 
-  button#joinButton:hover:not(:disabled){
+  button#submitButton:hover:not(:disabled){
     transform:translateY(-1px);
     box-shadow:0 14px 28px -8px rgba(91,95,239,0.6);
   }
 
-  button#joinButton:active:not(:disabled){
+  button#submitButton:active:not(:disabled){
     transform:translateY(0);
   }
 
-  button#joinButton:disabled{
+  button#submitButton:disabled{
     opacity:0.65;
     cursor:not-allowed;
     box-shadow:none;
@@ -326,6 +364,8 @@
     margin-top:20px;
   }
 
+  .hidden{ display:none !important; }
+
   @media (max-width:420px){
     .card{ padding:28px 22px 24px; border-radius:18px; }
   }
@@ -342,10 +382,16 @@
       <div class="brand-name">ChatApp</div>
     </div>
 
-    <h1>Join the conversation</h1>
-    <p class="subtitle">Pick a name and a color — your identity for this session.</p>
+    <h1 id="headline">Welcome back</h1>
+    <p class="subtitle" id="subtitle">Log in with your email to keep chatting.</p>
 
-    <div class="field">
+    <div class="tabs">
+      <div class="tab active" id="tab-login">Log In</div>
+      <div class="tab" id="tab-signup">Sign Up</div>
+    </div>
+
+    <!-- Username + avatar/color picker, signup only -->
+    <div class="field hidden" id="username-field">
       <label for="username">Username</label>
       <div style="display:flex; align-items:center; gap:12px;">
         <div class="avatar-preview" id="avatarPreview">?</div>
@@ -360,9 +406,18 @@
       </div>
     </div>
 
-    <div id="error" class="error" aria-live="polite"></div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="you@example.com" autocomplete="email">
+    </div>
 
     <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="At least 6 characters" autocomplete="current-password">
+    </div>
+
+    <!-- Color picker, signup only -->
+    <div class="field hidden" id="color-field">
       <label for="color">Display color</label>
       <div class="color-row">
         <div class="swatches" id="swatches"></div>
@@ -372,9 +427,12 @@
       </div>
     </div>
 
-    <button id="joinButton">Join Chat</button>
+    <div id="error" class="error" aria-live="polite"></div>
+    <div id="info" class="info" aria-live="polite"></div>
 
-    <p class="foot-note">REAL&#8209;TIME &middot; WEBSOCKET &middot; NO PASSWORD NEEDED</p>
+    <button id="submitButton">Log In</button>
+
+    <p class="foot-note">REAL&#8209;TIME &middot; WEBSOCKET &middot; UNIQUE ACCOUNTS</p>
   </div>
 
 <script>
@@ -383,15 +441,25 @@
   const SUPABASE_ANON_KEY = "sb_publishable_rEp_QZbrgyKNMtDqviH2nA_KsMRBW6Z";
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  const tabLogin = document.getElementById('tab-login');
+  const tabSignup = document.getElementById('tab-signup');
+  const usernameField = document.getElementById('username-field');
+  const colorField = document.getElementById('color-field');
   const usernameInput = document.getElementById('username');
+  const emailInput = document.getElementById('email');
+  const passwordInput = document.getElementById('password');
   const colorPicker = document.getElementById('colorPicker');
   const errorMessage = document.getElementById('error');
-  const joinButton = document.getElementById('joinButton');
+  const infoMessage = document.getElementById('info');
+  const submitButton = document.getElementById('submitButton');
   const avatarPreview = document.getElementById('avatarPreview');
   const swatchesEl = document.getElementById('swatches');
+  const headline = document.getElementById('headline');
+  const subtitle = document.getElementById('subtitle');
 
   const PRESET_COLORS = ["#5B5FEF", "#22C7A9", "#F59E0B", "#EF4444", "#EC4899"];
   let selectedColor = PRESET_COLORS[0];
+  let mode = 'login'; // 'login' | 'signup'
 
   function buildSwatches(){
     swatchesEl.innerHTML = "";
@@ -442,8 +510,32 @@
 
   updateAvatarPreview();
 
-  // If a Supabase session already exists AND it already has a username
-  // attached, skip login and go straight to chat.
+  function setMode(newMode){
+    mode = newMode;
+    errorMessage.textContent = '';
+    infoMessage.textContent = '';
+
+    const isSignup = mode === 'signup';
+    tabSignup.classList.toggle('active', isSignup);
+    tabLogin.classList.toggle('active', !isSignup);
+    usernameField.classList.toggle('hidden', !isSignup);
+    colorField.classList.toggle('hidden', !isSignup);
+    submitButton.textContent = isSignup ? 'Sign Up' : 'Log In';
+
+    if (isSignup){
+      headline.textContent = 'Join the conversation';
+      subtitle.textContent = 'Pick a unique username and a color — your identity in chat.';
+    } else {
+      headline.textContent = 'Welcome back';
+      subtitle.textContent = 'Log in with your email to keep chatting.';
+    }
+  }
+
+  tabLogin.addEventListener('click', () => setMode('login'));
+  tabSignup.addEventListener('click', () => setMode('signup'));
+
+  // If a real Supabase session already exists AND it already has a
+  // username attached, skip login and go straight to chat.
   (async function checkExistingSession() {
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (session && session.user?.user_metadata?.username) {
@@ -451,56 +543,92 @@
       }
   })();
 
-  async function submitJoin(){
+  async function submitAuth(){
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
       const username = usernameInput.value.trim();
       const color = selectedColor;
 
       errorMessage.textContent = '';
+      infoMessage.textContent = '';
       usernameInput.classList.remove('invalid');
 
-      if (username === '') {
-          errorMessage.textContent = '⚠ Username cannot be empty.';
-          usernameInput.classList.add('invalid');
-          usernameInput.focus();
-          return;
-      }
-      if (username.length > 20) {
-          errorMessage.textContent = '⚠ Username cannot be more than 20 characters.';
-          usernameInput.classList.add('invalid');
+      if (email === '' || password === '') {
+          errorMessage.textContent = '⚠ Email and password are required.';
           return;
       }
 
-      joinButton.disabled = true;
-      joinButton.innerHTML = '<span class="spinner"></span>Joining…';
+      if (mode === 'signup') {
+          if (username === '') {
+              errorMessage.textContent = '⚠ Username cannot be empty.';
+              usernameInput.classList.add('invalid');
+              usernameInput.focus();
+              return;
+          }
+          if (username.length > 20) {
+              errorMessage.textContent = '⚠ Username cannot be more than 20 characters.';
+              usernameInput.classList.add('invalid');
+              return;
+          }
+          if (password.length < 6) {
+              errorMessage.textContent = '⚠ Password must be at least 6 characters.';
+              return;
+          }
+      }
+
+      submitButton.disabled = true;
+      submitButton.innerHTML = '<span class="spinner"></span>' + (mode === 'signup' ? 'Signing up…' : 'Logging in…');
 
       try {
-          let { data: { session } } = await supabaseClient.auth.getSession();
-
-          if (!session) {
-              const { data, error } = await supabaseClient.auth.signInAnonymously();
+          if (mode === 'signup') {
+              // Creates a REAL, unique account. The username/color are
+              // stored as user_metadata, and a database trigger (see
+              // supabase-setup.sql) copies the username into a `profiles`
+              // table with a UNIQUE constraint - duplicate usernames are
+              // rejected by Postgres itself, not just checked client-side.
+              const { data, error } = await supabaseClient.auth.signUp({
+                  email,
+                  password,
+                  options: { data: { username, color } }
+              });
               if (error) throw error;
-              session = data.session;
+
+              // If email confirmation is required (default Supabase
+              // setting), there is no session yet.
+              if (!data.session) {
+                  infoMessage.textContent = '✓ Account created! Check your email to confirm, then log in.';
+                  setMode('login');
+                  emailInput.value = email;
+                  submitButton.disabled = false;
+                  submitButton.textContent = 'Log In';
+                  return;
+              }
+
+              window.location.href = 'index.html';
+          } else {
+              const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+              if (error) throw error;
+              window.location.href = 'index.html';
           }
-
-          const { error: updateError } = await supabaseClient.auth.updateUser({
-              data: { username, color }
-          });
-          if (updateError) throw updateError;
-
-          window.location.href = 'index.html';
       } catch (err) {
-          errorMessage.textContent = '⚠ Could not join: ' + err.message;
-          joinButton.disabled = false;
-          joinButton.textContent = 'Join Chat';
+          let message = err.message || 'Something went wrong.';
+          if (message.toLowerCase().includes('duplicate') || message.toLowerCase().includes('username')) {
+              message = 'That username is already taken. Please choose another.';
+          }
+          errorMessage.textContent = '⚠ ' + message;
+          submitButton.disabled = false;
+          submitButton.textContent = mode === 'signup' ? 'Sign Up' : 'Log In';
       }
   }
 
-  joinButton.addEventListener('click', submitJoin);
-  usernameInput.addEventListener('keydown', function(e){
-      if (e.key === 'Enter') {
-          e.preventDefault();
-          submitJoin();
-      }
+  submitButton.addEventListener('click', submitAuth);
+  [usernameInput, emailInput, passwordInput].forEach(function(el){
+      el.addEventListener('keydown', function(e){
+          if (e.key === 'Enter') {
+              e.preventDefault();
+              submitAuth();
+          }
+      });
   });
 </script>
 </body>
